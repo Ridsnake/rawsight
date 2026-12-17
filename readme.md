@@ -1,5 +1,9 @@
 # RawSight
 
+<p align="center">
+  <img src="assets/rawsight_header_.gif" alt="RawSight Header" width="900">
+</p>
+
 ## English
 
 **RawSight** is a fast, local desktop tool built with Rust and Tauri for viewing, inspecting, cropping, and batch-converting images—without relying on slow, restrictive web platforms.
@@ -19,6 +23,12 @@ Get started with RawSight in four clear steps:
 2. **Inspect the contents:** Browse, zoom, and view metadata directly in the interface.
 3. **Edit & convert:** Crop images or use the built-in batch converter as needed.
 4. **Export or save:** Keep your results cleanly organized right on your local machine.
+
+### Usage Preview
+
+<p align="center">
+  <img src="assets/rawsight_usage.gif" alt="RawSight Usage Demo" width="850">
+</p>
 
 ---
 
@@ -42,7 +52,11 @@ Nutze RawSight in vier übersichtlichen Schritten:
 3. **Bearbeiten & konvertieren:** Schneide Bilder zu oder nutze den integrierten Batch-Konverter nach Bedarf.
 4. **Speichern oder exportieren:** Behalte deine Ergebnisse sauber organisiert direkt auf deinem eigenen Rechner.
 
----
+### Vorschau der Nutzung
+
+<p align="center">
+  <img src="assets/rawsight_usage.gif" alt="RawSight Nutzungs-Demo" width="850">
+</p>
 
 ## Security / Sicherheit
 
@@ -67,8 +81,6 @@ Public scan reports for **v1.0.0** / Öffentliche Scan-Berichte für **v1.0.0**:
 
 > **Note / Hinweis:** Unsigned Rust/Tauri builds may trigger occasional heuristic warnings or single false positives on automated scanners. You can inspect the full reports above or build from source.
 > *(Unsignierte Rust-/Tauri-Builds können bei automatisierten Scannern gelegentlich heuristische Warnungen oder einzelne Fehlalarme auslösen. Die vollständigen Berichte sind oben verlinkt; alternativ lässt sich das Programm aus dem Quellcode selbst bauen.)*
-
----
 
 ## License / Lizenz
 
