@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SYS://RAWSIGHT</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Top Toolbar -->
+      <header id="toolbar">
+        <div class="tool-group">
+          <button id="btn-open" title="Bild öffnen (Strg + O)">Öffnen</button>
+          <button id="btn-prev" title="Vorheriges Bild (Pfeil links)" disabled>◀</button>
+          <button id="btn-next" title="Nächstes Bild (Pfeil rechts)" disabled>▶</button>
+        </div>
+
+        <div class="tool-group">
+          <button id="btn-fit" title="An Fenster anpassen (0)" disabled>Einpassen</button>
+          <button id="btn-100" title="Originalgröße 100% (1)" disabled>100%</button>
+          <button id="btn-rot-left" title="90° links drehen (Umschalt + R)" disabled>↺</button>
+          <button id="btn-rot-right" title="90° rechts drehen (R)" disabled>↻</button>
+          <button id="btn-flip-h" title="Horizontal spiegeln (H)" disabled>⇄</button>
+          <button id="btn-flip-v" title="Vertikal spiegeln (V)" disabled>⇅</button>
+          <button id="btn-crop" title="Zuschneiden (C)" disabled>Zuschneiden</button>
+        </div>
+
+        <div class="tool-group">
+          <button id="btn-batch" title="Konverter (B)">Konverter</button>
+          <button id="btn-copy" title="In Zwischenablage kopieren (Strg + C)" disabled>Kopieren</button>
+          <button id="btn-save" title="Speichern unter… (Strg + S)" disabled>Speichern</button>
+          <button id="btn-info" title="EXIF & Metadaten (I)" disabled>Metadaten</button>
+          <button id="btn-explorer" title="Im Explorer anzeigen (Strg + E)" disabled>Explorer</button>
+          <button id="btn-trash" class="danger" title="In Papierkorb verschieben (Entf)" disabled>Löschen</button>
+        </div>
+      </header>
+
+      <!-- Hauptbereich: Stage + optionales Metadaten-Panel -->
+      <div id="workspace">
+        <main id="stage">
+          <div id="empty-state">
+            <div class="logo-mark">SYS://RAWSIGHT</div>
+            <p>Bilddatei oder Ordner per Drag &amp; Drop in das Terminal ziehen</p>
+            <button id="btn-open-hero" class="primary-btn">[ DATEI AUSWÄHLEN ]</button>
+            <div class="shortcut-hint">
+              <span><kbd>←</kbd><kbd>→</kbd> Blättern</span>
+              <span><kbd>Mausrad</kbd> Zoom</span>
+              <span><kbd>C</kbd> Zuschneiden</span>
+              <span><kbd>B</kbd> Konverter</span>
+              <span><kbd>Strg+C</kbd> Kopieren</span>
+              <span><kbd>I</kbd> Metadaten</span>
+            </div>
+          </div>
+
+          <img id="viewport-img" alt="" draggable="false" hidden />
+
+          <!-- Interaktives Crop-Overlay -->
+          <div id="crop-layer" hidden>
+            <div id="crop-box">
+              <div class="crop-handle nw" data-dir="nw"></div>
+              <div class="crop-handle ne" data-dir="ne"></div>
+              <div class="crop-handle sw" data-dir="sw"></div>
+              <div class="crop-handle se" data-dir="se"></div>
+              <div id="crop-badge">0 × 0 px</div>
+            </div>
+            <div id="crop-actions">
+              <button id="btn-crop-copy" class="primary-btn">Ausschnitt kopieren</button>
+              <button id="btn-crop-save">Ausschnitt speichern…</button>
+              <button id="btn-crop-cancel">Abbrechen (Esc)</button>
+            </div>
+          </div>
+
+          <!-- Multi-Core Batch-Studio Modal -->
+          <div id="batch-backdrop" hidden>
+            <div id="batch-modal">
+              <div class="panel-header">
+                <span>// BILD-KONVERTER</span>
+                <button id="btn-close-batch" title="Schließen (Esc)">✕</button>
+              </div>
+
+              <div class="batch-body">
+                <!-- Quelle -->
+                <div class="batch-row">
+                  <label class="batch-label">Quelle</label>
+                  <div class="batch-inline">
+                    <span id="batch-source-info" class="mono-pill">0 Bilder ausgewählt</span>
+                    <button id="btn-batch-pick-folder">Ordner wählen…</button>
+                    <button id="btn-batch-pick-files">Einzeldateien…</button>
+                  </div>
+                </div>
+
+                <!-- Zielordner -->
+                <div class="batch-row">
+                  <label class="batch-label" for="batch-out-dir">Zielordner</label>
+                  <div class="batch-inline">
+                    <input id="batch-out-dir" type="text" placeholder="Zielverzeichnis auswählen…" />
+                    <button id="btn-batch-pick-out">Durchsuchen…</button>
+                  </div>
+                </div>
+
+                <!-- Skalierung -->
+                <div class="batch-grid-2">
+                  <div class="batch-row">
+                    <label class="batch-label" for="batch-resize-mode">Skalierung (Lanczos3)</label>
+                    <select id="batch-resize-mode">
+                      <option value="none">Originalgröße beibehalten</option>
+                      <option value="max_edge" selected>Max. Kantenlänge (px)</option>
+                      <option value="width">Feste Zielbreite (px)</option>
+                      <option value="percent">Prozentual (%)</option>
+                    </select>
+                  </div>
+
+                  <div class="batch-row">
+                    <label class="batch-label" for="batch-resize-val">Zielwert</label>
+                    <input id="batch-resize-val" type="number" min="16" max="16000" value="1920" />
+                  </div>
+                </div>
+
+                <label class="checkbox-line">
+                  <input id="batch-no-upscale" type="checkbox" checked />
+                  <span>Kleinere Bilder nicht vergrößern (Upscale-Schutz)</span>
+                </label>
+
+                <!-- Format & Qualität -->
+                <div class="batch-grid-2">
+                  <div class="batch-row">
+                    <label class="batch-label" for="batch-format">Zielformat (ohne EXIF)</label>
+                    <select id="batch-format">
+                      <option value="webp" selected>WebP (Kompakt &amp; schnell)</option>
+                      <option value="jpg">JPEG</option>
+                      <option value="png">PNG (Verlustfrei)</option>
+                    </select>
+                  </div>
+
+                  <div class="batch-row" id="batch-quality-wrap">
+                    <label class="batch-label" for="batch-quality">
+                      Qualität: <strong id="batch-quality-label">88%</strong>
+                    </label>
+                    <input id="batch-quality" type="range" min="40" max="100" value="88" />
+                  </div>
+                </div>
+
+                <!-- Benennung mit klickbaren Variablen-Chips -->
+                <div class="batch-row">
+                  <label class="batch-label" for="batch-pattern">Dateiname-Muster</label>
+                  <input id="batch-pattern" type="text" value="{name}" />
+                  <div class="token-bar">
+                    <span class="token-hint">Einfügen:</span>
+                    <button
+                      type="button"
+                      class="token-chip"
+                      data-token="{name}"
+                      title="Originaler Dateiname ohne Dateiendung"
+                    >{name}</button>
+                    <button
+                      type="button"
+                      class="token-chip"
+                      data-token="{index}"
+                      title="Fortlaufende Nummerierung (001, 002, …)"
+                    >{index}</button>
+                    <button
+                      type="button"
+                      class="token-chip"
+                      data-token="{w}x{h}"
+                      title="Berechnete Zielabmessung in Pixeln"
+                    >{w}x{h}</button>
+                    <button
+                      type="button"
+                      class="token-chip token-sep"
+                      data-token="_"
+                      title="Unterstrich als Trennzeichen einfügen"
+                    >_</button>
+                    <button
+                      type="button"
+                      class="token-chip token-sep"
+                      data-token="-"
+                      title="Bindestrich als Trennzeichen einfügen"
+                    >-</button>
+                  </div>
+                  <div id="batch-preview-name" class="preview-hint">Vorschau: —</div>
+                </div>
+
+                <!-- Fortschritt & Ergebnis -->
+                <div id="batch-progress-box" hidden>
+                  <div class="progress-track">
+                    <div id="batch-progress-fill" style="width: 0%"></div>
+                  </div>
+                  <div id="batch-progress-text" class="progress-meta">Bereit…</div>
+                </div>
+
+                <div id="batch-result-box" hidden></div>
+              </div>
+
+              <div class="panel-footer batch-footer">
+                <button id="btn-batch-open-out" hidden>Zielordner öffnen</button>
+                <button id="btn-batch-start" class="primary-btn">Stapelverarbeitung starten</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- About & Open-Source Transparenz Modal -->
+          <div id="about-backdrop" hidden>
+            <div id="about-modal">
+              <div class="panel-header">
+                <span>// ABOUT SYS://RAWSIGHT [BUILD 1.0]</span>
+                <button id="btn-close-about" title="Schließen (Esc)">✕</button>
+              </div>
+
+              <div class="about-body">
+                <div class="trust-banner">
+                  <strong>100 % Lokal &amp; Open-Source-Transparenz:</strong>
+                  RawSight arbeitet vollständig offline auf deinem System. Es gibt keine Telemetrie,
+                  keine Werbung, keine Cloud-Uploads und keine versteckten Hintergrundverbindungen.
+                </div>
+
+                <div>
+                  <div class="meta-section-title">Verwendete Plattformen &amp; Werkzeuge</div>
+                  <table class="meta-table">
+                    <tr>
+                      <td>Tauri v2</td>
+                      <td>Leichtgewichtiges Desktop-Framework (nutzt die native Windows WebView2-Engine)</td>
+                    </tr>
+                    <tr>
+                      <td>Rust (2021)</td>
+                      <td>Speichersichere System- und Bildverarbeitungs-Engine im Backend</td>
+                    </tr>
+                    <tr>
+                      <td>TypeScript &amp; Vite</td>
+                      <td>Modulares Frontend und schnelles Build-System ohne Framework-Ballast</td>
+                    </tr>
+                  </table>
+                </div>
+
+                <div>
+                  <div class="meta-section-title">Eingesetzte Open-Source-Bibliotheken (Rust Crates)</div>
+                  <table class="meta-table">
+                    <tr>
+                      <td>image (0.25)</td>
+                      <td>Dekodierung und Encoding von PNG, JPEG, WebP, GIF, BMP, ICO &amp; TGA</td>
+                    </tr>
+                    <tr>
+                      <td>fast_image_resize</td>
+                      <td>SIMD-beschleunigte Lanczos3-Bildskalierung</td>
+                    </tr>
+                    <tr>
+                      <td>rayon</td>
+                      <td>Parallele Multi-Core-Stapelverarbeitung über alle CPU-Kerne</td>
+                    </tr>
+                    <tr>
+                      <td>kamadak-exif</td>
+                      <td>Auslesen von Kamera- und GPS-EXIF-Metadaten zur Privatsphäre-Prüfung</td>
+                    </tr>
+                    <tr>
+                      <td>arboard</td>
+                      <td>Nativer Zugriff auf die Windows-Zwischenablage</td>
+                    </tr>
+                    <tr>
+                      <td>trash</td>
+                      <td>Sicheres Verschieben gelöschter Dateien in den Windows-Papierkorb</td>
+                    </tr>
+                    <tr>
+                      <td>serde / serde_json</td>
+                      <td>Typsichere Datenserialisierung zwischen Rust und Frontend</td>
+                    </tr>
+                    <tr>
+                      <td>tauri-plugin-dialog / opener</td>
+                      <td>Native Windows-Datei-/Ordnerdialoge sowie Öffnen externer Links &amp; Explorer</td>
+                    </tr>
+                  </table>
+                </div>
+
+                <div>
+                  <div class="meta-section-title">Lizenz (MIT License)</div>
+                  <pre class="license-box">MIT License
+
+Copyright (c) 2026 Ridsnake
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+                </div>
+              </div>
+
+              <div class="panel-footer batch-footer">
+                <button
+                  type="button"
+                  class="credit-link-btn"
+                  data-url="https://github.com/Ridsnake"
+                >GitHub-Profil öffnen</button>
+                <button id="btn-about-ok" class="primary-btn">Schließen</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="drop-overlay" hidden>[ DATEI ODER ORDNER LOSLASSEN ]</div>
+          <div id="toast" hidden></div>
+        </main>
+
+        <!-- Metadaten-Inspektor -->
+        <aside id="meta-panel" hidden>
+          <div class="panel-header">
+            <span>// METADATEN &amp; EXIF</span>
+            <button id="btn-close-meta" title="Schließen (I)">✕</button>
+          </div>
+          <div id="meta-content">
+            <p class="muted">Lade Informationen…</p>
+          </div>
+          <div class="panel-footer">
+            <button id="btn-strip-save" class="primary-btn full-width">
+              Kopie ohne Metadaten speichern
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Technische Statusleiste -->
+      <footer id="statusbar">
+        <span id="status-index">—</span>
+        <span id="status-name">SYS://BEREIT</span>
+        <span id="status-dims">—</span>
+        <span id="status-zoom">—</span>
+        <span id="status-size">—</span>
+      </footer>
+
+      <!-- Credits & About Fußzeile -->
+      <footer id="credits-bar">
+        <div class="credits-left">
+          <span>Created with <span class="heart">♥</span> by <strong>Ridsnake</strong></span>
+          <span class="sep">|</span>
+          <span>Build 1.0</span>
+          <span class="sep">|</span>
+          <span>2026</span>
+          <span class="sep">|</span>
+          <button type="button" class="footer-link" data-url="https://github.com/Ridsnake">Github</button>
+          <span class="sep">|</span>
+          <button type="button" class="footer-link" data-url="https://www.instagram.com/ridsnake.gaming/">Instagram</button>
+          <span class="sep">|</span>
+          <button type="button" class="footer-link" data-url="https://www.facebook.com/GrmanFear">Facebook</button>
+          <span class="sep">|</span>
+          <button type="button" class="footer-link" data-url="https://discord.com/users/502198783682281472">Discord</button>
+          <span class="sep">|</span>
+        </div>
+
+        <button type="button" id="btn-about" class="footer-link about-trigger">About</button>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
